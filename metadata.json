@@ -1,0 +1,6 @@
+{
+  "name": "SwiftShip Pro",
+  "description": "Precision courier management, live parcel tracking, automated rate calculation, and multi-role fleet dispatch platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
