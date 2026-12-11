@@ -11,7 +11,9 @@ interface LocalDatabaseState {
   seeded: boolean;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'swiftship-data')
+  : path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'swiftship-db.json');
 
 let useMongo = false;
