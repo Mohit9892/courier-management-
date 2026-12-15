@@ -19,10 +19,13 @@ import type {
   Shipment,
 } from '../types';
 
+import type { QuotePrefill } from '../components/LiveRateCalculator';
+
 interface BookingPageProps {
   onNavigate: (view: AppView) => void;
   onTrackCreated: (trackingId: string) => void;
   onRequireAuth: () => void;
+  initialQuote?: QuotePrefill | null;
 }
 
 const PARCEL_TYPES: ParcelType[] = [
@@ -34,7 +37,12 @@ const PARCEL_TYPES: ParcelType[] = [
 
 const PRIORITIES: DeliveryPriority[] = ['Standard', 'Express', 'Same-Day'];
 
-export function BookingPage({ onNavigate, onTrackCreated, onRequireAuth }: BookingPageProps) {
+export function BookingPage({
+  onNavigate,
+  onTrackCreated,
+  onRequireAuth,
+  initialQuote,
+}: BookingPageProps) {
   const { user, token } = useAuth();
 
   const [senderName, setSenderName] = useState(user?.name || '');
@@ -48,10 +56,18 @@ export function BookingPage({ onNavigate, onTrackCreated, onRequireAuth }: Booki
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryCity, setDeliveryCity] = useState('Seattle, WA');
 
-  const [parcelType, setParcelType] = useState<ParcelType>('Standard Parcel');
-  const [weightKg, setWeightKg] = useState<string>('3.5');
-  const [priority, setPriority] = useState<DeliveryPriority>('Express');
-  const [insuredValue, setInsuredValue] = useState<string>('250');
+  const [parcelType, setParcelType] = useState<ParcelType>(
+    initialQuote?.parcelType ?? 'Standard Parcel',
+  );
+  const [weightKg, setWeightKg] = useState<string>(
+    initialQuote ? String(initialQuote.weightKg) : '3.5',
+  );
+  const [priority, setPriority] = useState<DeliveryPriority>(
+    initialQuote?.priority ?? 'Express',
+  );
+  const [insuredValue, setInsuredValue] = useState<string>(
+    initialQuote ? String(initialQuote.insuredValue) : '250',
+  );
   const [description, setDescription] = useState('');
 
   const [quote, setQuote] = useState<PricingQuote | null>(null);

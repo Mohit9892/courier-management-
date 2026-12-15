@@ -20,3 +20,16 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer-sweep 2.8s infinite;
+}
