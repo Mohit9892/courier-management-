@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 import type { AppView, UserRole } from '../types';
 
@@ -94,6 +95,7 @@ export function AuthPage({
   returnToBooking = false,
 }: AuthPageProps) {
   const { login, register, claimAdmin } = useAuth();
+  const toast = useToast();
   const [role, setRole] = useState<UserRole>(defaultRole);
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
@@ -148,6 +150,7 @@ export function AuthPage({
         !adminStatus.envPasscodeConfigured
       ) {
         const claimed = await claimAdmin({ name, email, password });
+        toast.success('Admin workspace claimed', `Welcome, ${claimed.name}.`);
         redirectAfterAuth(claimed.role);
         return;
       }
@@ -164,14 +167,18 @@ export function AuthPage({
           vehiclePlate: role === 'staff' ? vehiclePlate : undefined,
           hubCity: role === 'staff' ? hubCity : undefined,
         });
+        toast.success('Account created', `Welcome to SwiftShip Pro, ${created.name}.`);
         redirectAfterAuth(created.role);
         return;
       }
 
       const signedIn = await login({ email, password, role });
+      toast.success('Signed in', `Welcome back, ${signedIn.name}.`);
       redirectAfterAuth(signedIn.role);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      setError(msg);
+      toast.error('Authentication error', msg);
       setShakeKey((k) => k + 1);
     } finally {
       setSubmitting(false);

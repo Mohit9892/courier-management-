@@ -4,13 +4,16 @@ import {
   LogOut,
   Package,
   Plus,
+  Printer,
   Search,
   X,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StatusLabel, TrackingTimeline } from '../components/TrackingTimeline';
+import { WaybillModal } from '../components/WaybillModal';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 import type { AppView, Shipment } from '../types';
 
@@ -20,6 +23,7 @@ interface CustomerDashboardProps {
 
 export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
   const { user, token, logout } = useAuth();
+  const toast = useToast();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,6 +31,7 @@ export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
   const [filter, setFilter] = useState<'all' | 'active' | 'delivered' | 'cancelled'>('all');
 
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
+  const [waybillShipment, setWaybillShipment] = useState<Shipment | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Shipment | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -98,15 +103,18 @@ export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
       }
       setCancelTarget(null);
       setCancelReason('');
+      toast.success('Booking cancelled', `Shipment ${res.shipment.trackingId} has been cancelled.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cancellation failed.');
+      const msg = err instanceof Error ? err.message : 'Cancellation failed.';
+      setError(msg);
+      toast.error('Cancellation failed', msg);
     } finally {
       setCancelling(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
       {/* Workspace Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
         <div>
@@ -278,6 +286,14 @@ export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
                           <Eye className="h-3.5 w-3.5 text-blue-600" />
                           <span>Track</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setWaybillShipment(s)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-slate-600" />
+                          <span>Waybill</span>
+                        </button>
                         {s.status === 'BOOKING_CONFIRMED' && (
                           <button
                             type="button"
@@ -332,7 +348,33 @@ export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
                 </button>
               </div>
 
-              <div className="mt-5">
+              <div className="mt-5 space-y-5">
+                {selectedShipment.deliveryProof && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
+                    <p className="font-semibold text-emerald-900 uppercase tracking-wider text-[11px]">
+                      Proof of Delivery Confirmed
+                    </p>
+                    <p className="mt-1 text-slate-800">
+                      Signed by:{' '}
+                      <strong className="font-semibold">
+                        {selectedShipment.deliveryProof.recipientSignatureName}
+                      </strong>
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-600">
+                      Delivered at:{' '}
+                      {new Date(selectedShipment.deliveryProof.deliveredAt).toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                    {selectedShipment.deliveryProof.note && (
+                      <p className="mt-1 text-slate-700">{selectedShipment.deliveryProof.note}</p>
+                    )}
+                  </div>
+                )}
                 <TrackingTimeline
                   status={selectedShipment.status}
                   timeline={selectedShipment.timeline}
@@ -399,6 +441,10 @@ export function CustomerDashboard({ onNavigate }: CustomerDashboardProps) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {waybillShipment && (
+        <WaybillModal shipment={waybillShipment} onClose={() => setWaybillShipment(null)} />
+      )}
     </div>
   );
 }

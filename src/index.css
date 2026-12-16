@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
@@ -10,11 +11,32 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+}
+
+.bg-subtle-grid {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.05), transparent 40%),
+    radial-gradient(circle at 85% 25%, rgba(249, 115, 22, 0.04), transparent 35%),
+    radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+.dark .bg-subtle-grid {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.09), transparent 40%),
+    radial-gradient(circle at 85% 25%, rgba(249, 115, 22, 0.06), transparent 35%),
+    radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
 }
 
 .tabular-nums {
@@ -32,4 +54,13 @@
 
 .animate-shimmer {
   animation: shimmer-sweep 2.8s infinite;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
 }

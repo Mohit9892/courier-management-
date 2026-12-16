@@ -5,11 +5,14 @@ import {
   CheckCircle2,
   MapPin,
   Package,
+  Printer,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { WaybillModal } from '../components/WaybillModal';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 import type {
   AppView,
@@ -36,6 +39,33 @@ const PARCEL_TYPES: ParcelType[] = [
 ];
 
 const PRIORITIES: DeliveryPriority[] = ['Standard', 'Express', 'Same-Day'];
+const BOOKING_DRAFT_KEY = 'swiftship_booking_draft';
+
+interface BookingDraft {
+  senderName?: string;
+  senderPhone?: string;
+  senderEmail?: string;
+  pickupAddress?: string;
+  pickupCity?: string;
+  receiverName?: string;
+  receiverPhone?: string;
+  deliveryAddress?: string;
+  deliveryCity?: string;
+  parcelType?: ParcelType;
+  weightKg?: string;
+  priority?: DeliveryPriority;
+  insuredValue?: string;
+  description?: string;
+}
+
+function loadBookingDraft(): BookingDraft {
+  try {
+    const raw = sessionStorage.getItem(BOOKING_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as BookingDraft) : {};
+  } catch {
+    return {};
+  }
+}
 
 export function BookingPage({
   onNavigate,
@@ -44,37 +74,81 @@ export function BookingPage({
   initialQuote,
 }: BookingPageProps) {
   const { user, token } = useAuth();
+  const toast = useToast();
+  const [showWaybill, setShowWaybill] = useState(false);
+  const [draft] = useState<BookingDraft>(() => loadBookingDraft());
 
-  const [senderName, setSenderName] = useState(user?.name || '');
-  const [senderPhone, setSenderPhone] = useState(user?.phone || '');
-  const [senderEmail, setSenderEmail] = useState(user?.email || '');
-  const [pickupAddress, setPickupAddress] = useState(user?.address || '');
-  const [pickupCity, setPickupCity] = useState('San Francisco, CA');
+  const [senderName, setSenderName] = useState(draft.senderName ?? user?.name ?? '');
+  const [senderPhone, setSenderPhone] = useState(draft.senderPhone ?? user?.phone ?? '');
+  const [senderEmail, setSenderEmail] = useState(draft.senderEmail ?? user?.email ?? '');
+  const [pickupAddress, setPickupAddress] = useState(draft.pickupAddress ?? user?.address ?? '');
+  const [pickupCity, setPickupCity] = useState(draft.pickupCity ?? 'San Francisco, CA');
 
-  const [receiverName, setReceiverName] = useState('');
-  const [receiverPhone, setReceiverPhone] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [deliveryCity, setDeliveryCity] = useState('Seattle, WA');
+  const [receiverName, setReceiverName] = useState(draft.receiverName ?? '');
+  const [receiverPhone, setReceiverPhone] = useState(draft.receiverPhone ?? '');
+  const [deliveryAddress, setDeliveryAddress] = useState(draft.deliveryAddress ?? '');
+  const [deliveryCity, setDeliveryCity] = useState(draft.deliveryCity ?? 'Seattle, WA');
 
   const [parcelType, setParcelType] = useState<ParcelType>(
-    initialQuote?.parcelType ?? 'Standard Parcel',
+    initialQuote?.parcelType ?? draft.parcelType ?? 'Standard Parcel',
   );
   const [weightKg, setWeightKg] = useState<string>(
-    initialQuote ? String(initialQuote.weightKg) : '3.5',
+    initialQuote ? String(initialQuote.weightKg) : (draft.weightKg ?? '3.5'),
   );
   const [priority, setPriority] = useState<DeliveryPriority>(
-    initialQuote?.priority ?? 'Express',
+    initialQuote?.priority ?? draft.priority ?? 'Express',
   );
   const [insuredValue, setInsuredValue] = useState<string>(
-    initialQuote ? String(initialQuote.insuredValue) : '250',
+    initialQuote ? String(initialQuote.insuredValue) : (draft.insuredValue ?? '250'),
   );
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(draft.description ?? '');
 
   const [quote, setQuote] = useState<PricingQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedShipment, setConfirmedShipment] = useState<Shipment | null>(null);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        BOOKING_DRAFT_KEY,
+        JSON.stringify({
+          senderName,
+          senderPhone,
+          senderEmail,
+          pickupAddress,
+          pickupCity,
+          receiverName,
+          receiverPhone,
+          deliveryAddress,
+          deliveryCity,
+          parcelType,
+          weightKg,
+          priority,
+          insuredValue,
+          description,
+        }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    senderName,
+    senderPhone,
+    senderEmail,
+    pickupAddress,
+    pickupCity,
+    receiverName,
+    receiverPhone,
+    deliveryAddress,
+    deliveryCity,
+    parcelType,
+    weightKg,
+    priority,
+    insuredValue,
+    description,
+  ]);
 
   useEffect(() => {
     if (user) {
@@ -155,6 +229,12 @@ export function BookingPage({
         },
       });
       setConfirmedShipment(res.shipment);
+      toast.success('Booking confirmed', `Waybill ${res.shipment.trackingId} is ready.`);
+      try {
+        sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+      } catch {
+        // ignore storage errors
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to complete booking.');
     } finally {
@@ -235,6 +315,14 @@ export function BookingPage({
             </button>
             <button
               type="button"
+              onClick={() => setShowWaybill(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0B132B] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              <Printer className="h-4 w-4" />
+              <span>Print Waybill / PDF</span>
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 onNavigate(user?.role === 'admin' ? 'admin-dashboard' : 'customer-dashboard')
               }
@@ -251,12 +339,15 @@ export function BookingPage({
             </button>
           </div>
         </motion.div>
+        {showWaybill && (
+          <WaybillModal shipment={confirmedShipment} onClose={() => setShowWaybill(false)} />
+        )}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-10 xl:px-14">
       <div className="mb-8 flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase">

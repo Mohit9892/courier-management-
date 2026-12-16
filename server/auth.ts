@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { NextFunction, Request, Response } from 'express';
+import { db } from './db.ts';
 import type { PublicUser, UserRecord, UserRole } from './types.ts';
 
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
@@ -59,7 +60,7 @@ export function sanitizeUser(user: UserRecord): PublicUser {
   return safe;
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Authentication required. Please sign in.' });
@@ -78,7 +79,21 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       res.status(401).json({ error: 'Invalid session token.' });
       return;
     }
-    req.authUser = decoded;
+    const user = await db.findUserById(decoded.sub);
+    if (!user) {
+      res.status(401).json({ error: 'Account no longer exists. Please sign in again.' });
+      return;
+    }
+    if (user.status === 'suspended') {
+      res.status(403).json({ error: 'Your account has been suspended. Contact dispatch support.' });
+      return;
+    }
+    req.authUser = {
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+      name: user.name,
+    };
     next();
   } catch {
     res.status(401).json({ error: 'Session expired or invalid. Please sign in again.' });

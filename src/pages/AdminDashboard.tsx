@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
+  Building2,
+  Download,
+  Eye,
   LogOut,
   Package,
   Plus,
@@ -12,15 +15,18 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminCharts } from '../components/AdminCharts';
-import { StatusLabel } from '../components/TrackingTimeline';
+import { StatusLabel, TrackingTimeline } from '../components/TrackingTimeline';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 import type {
   AdminOverview,
   AppView,
+  Branch,
   Shipment,
   ShipmentStatus,
   UserProfile,
+  Vehicle,
 } from '../types';
 
 interface AdminDashboardProps {
@@ -38,19 +44,24 @@ const ALL_STATUSES: ShipmentStatus[] = [
 
 export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const { user, token, logout } = useAuth();
-  const [section, setSection] = useState<'overview' | 'shipments' | 'customers' | 'staff'>(
-    'overview',
-  );
+  const toast = useToast();
+  const [section, setSection] = useState<
+    'overview' | 'shipments' | 'customers' | 'staff' | 'vehicles' | 'branches'
+  >('overview');
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ShipmentStatus>('ALL');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Add Staff Modal
   const [showAddStaff, setShowAddStaff] = useState(false);
@@ -63,19 +74,43 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const [staffPassword, setStaffPassword] = useState('');
   const [creatingStaff, setCreatingStaff] = useState(false);
 
+  // Add Vehicle Modal
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [vehNumber, setVehNumber] = useState('');
+  const [vehType, setVehType] = useState('Electric Cargo Van');
+  const [vehCapacity, setVehCapacity] = useState('800');
+  const [vehFuel, setVehFuel] = useState<'Electric' | 'Diesel' | 'Hybrid' | 'Gasoline'>('Electric');
+  const [vehHub, setVehHub] = useState('San Francisco, CA');
+  const [vehicleSearch, setVehicleSearch] = useState('');
+  const [vehicleStatusFilter, setVehicleStatusFilter] = useState<'ALL' | Vehicle['status']>('ALL');
+
+  // Add Branch Modal
+  const [showAddBranch, setShowAddBranch] = useState(false);
+  const [brName, setBrName] = useState('');
+  const [brCode, setBrCode] = useState('');
+  const [brCity, setBrCity] = useState('');
+  const [brState, setBrState] = useState('');
+  const [brManager, setBrManager] = useState('');
+  const [brPhone, setBrPhone] = useState('');
+  const [branchSearch, setBranchSearch] = useState('');
+
   const loadAll = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     setError('');
     try {
-      const [ovRes, shpRes, usrRes] = await Promise.all([
+      const [ovRes, shpRes, usrRes, vehRes, brRes] = await Promise.all([
         apiRequest<AdminOverview>('/admin/overview', { token }),
         apiRequest<{ shipments: Shipment[] }>('/admin/shipments', { token }),
         apiRequest<{ users: UserProfile[] }>('/admin/users', { token }),
+        apiRequest<{ vehicles: Vehicle[] }>('/admin/vehicles', { token }),
+        apiRequest<{ branches: Branch[] }>('/admin/branches', { token }),
       ]);
       setOverview(ovRes);
       setShipments(shpRes.shipments);
       setUsers(usrRes.users);
+      setVehicles(vehRes.vehicles);
+      setBranches(brRes.branches);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load admin console data.');
     } finally {
@@ -118,8 +153,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         body: patch,
       });
       await loadAll();
+      toast.success('Shipment updated', 'Dispatch record saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update shipment.');
+      const msg = err instanceof Error ? err.message : 'Failed to update shipment.';
+      setError(msg);
+      toast.error('Update failed', msg);
     } finally {
       setUpdatingId(null);
     }
@@ -131,8 +169,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     try {
       await apiRequest(`/admin/shipments/${shipmentId}`, { method: 'DELETE', token });
       await loadAll();
+      toast.success('Shipment deleted', 'Record removed from dispatch queue.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete shipment.');
+      const msg = err instanceof Error ? err.message : 'Failed to delete shipment.';
+      setError(msg);
+      toast.error('Delete failed', msg);
     } finally {
       setUpdatingId(null);
     }
@@ -148,8 +189,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         body: { status: nextStatus },
       });
       await loadAll();
+      toast.success('Account updated', `${u.name} is now ${nextStatus}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update user status.');
+      const msg = err instanceof Error ? err.message : 'Unable to update user status.';
+      setError(msg);
+      toast.error('Status update failed', msg);
     }
   };
 
@@ -179,10 +223,106 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       setStaffPlate('');
       setStaffPassword('');
       await loadAll();
+      toast.success('Courier added', `${staffName} has been added to the delivery fleet.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add delivery personnel.');
+      const msg = err instanceof Error ? err.message : 'Failed to add delivery personnel.';
+      setError(msg);
+      toast.error('Failed to add courier', msg);
     } finally {
       setCreatingStaff(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = ['Tracking ID', 'Customer', 'Pickup City', 'Delivery City', 'Status', 'Weight (kg)', 'Total ($)'];
+    const rows = filteredShipments.map((s) => [
+      s.trackingId,
+      `"${s.customerName.replace(/"/g, '""')}"`,
+      `"${s.pickupCity.replace(/"/g, '""')}"`,
+      `"${s.deliveryCity.replace(/"/g, '""')}"`,
+      s.status,
+      s.weightKg,
+      s.totalCost.toFixed(2),
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `swiftship-shipments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV exported', `Exported ${filteredShipments.length} shipment records.`);
+  };
+
+  const handleCreateVehicle = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      await apiRequest('/admin/vehicles', {
+        method: 'POST',
+        token,
+        body: {
+          vehicleNumber: vehNumber,
+          vehicleType: vehType,
+          capacityKg: Number(vehCapacity) || 800,
+          fuelType: vehFuel,
+          hubCity: vehHub,
+        },
+      });
+      setShowAddVehicle(false);
+      setVehNumber('');
+      await loadAll();
+      toast.success('Vehicle registered', `${vehNumber.toUpperCase()} added to fleet.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to register vehicle.';
+      toast.error('Vehicle registration failed', msg);
+    }
+  };
+
+  const handleVehicleStatusChange = async (id: string, status: Vehicle['status']) => {
+    if (!token) return;
+    try {
+      await apiRequest(`/admin/vehicles/${id}`, {
+        method: 'PATCH',
+        token,
+        body: { status },
+      });
+      await loadAll();
+      toast.success('Vehicle updated', `Status changed to ${status.replace('_', ' ')}.`);
+    } catch (err) {
+      toast.error('Update failed', err instanceof Error ? err.message : 'Unable to update vehicle.');
+    }
+  };
+
+  const handleCreateBranch = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    try {
+      await apiRequest('/admin/branches', {
+        method: 'POST',
+        token,
+        body: {
+          name: brName,
+          code: brCode,
+          city: brCity,
+          state: brState,
+          managerName: brManager,
+          phone: brPhone,
+        },
+      });
+      setShowAddBranch(false);
+      setBrName('');
+      setBrCode('');
+      setBrCity('');
+      setBrState('');
+      setBrManager('');
+      setBrPhone('');
+      await loadAll();
+      toast.success('Branch created', `${brName} (${brCode.toUpperCase()}) is now active.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to create branch.';
+      toast.error('Branch creation failed', msg);
     }
   };
 
@@ -191,10 +331,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     { id: 'shipments' as const, label: 'Manage Shipments', icon: Package },
     { id: 'customers' as const, label: 'Customers', icon: Users },
     { id: 'staff' as const, label: 'Delivery Fleet', icon: Truck },
+    { id: 'vehicles' as const, label: 'Fleet Vehicles', icon: Truck },
+    { id: 'branches' as const, label: 'Branches & Hubs', icon: Building2 },
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Sidebar */}
         <aside className="lg:col-span-3">
@@ -277,6 +419,26 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 <span>Add Delivery Personnel</span>
               </button>
             )}
+            {section === 'vehicles' && (
+              <button
+                type="button"
+                onClick={() => setShowAddVehicle(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B132B] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Register Vehicle</span>
+              </button>
+            )}
+            {section === 'branches' && (
+              <button
+                type="button"
+                onClick={() => setShowAddBranch(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B132B] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Branch</span>
+              </button>
+            )}
           </div>
 
           {error && (
@@ -327,6 +489,67 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                   </div>
 
                   <AdminCharts overview={overview} />
+
+                  {/* Staff Performance & Branch-Wise Statistics */}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 className="font-display text-sm font-bold text-slate-900">
+                          Branch-Wise Statistics
+                        </h3>
+                        <span className="font-mono text-xs text-slate-500">
+                          Success Rate: {overview.kpis.deliverySuccessRate ?? 0}%
+                        </span>
+                      </div>
+                      <div className="mt-3 divide-y divide-slate-100 text-xs">
+                        {(overview.branchStats ?? []).slice(0, 5).map((b) => (
+                          <div key={b.city} className="flex items-center justify-between py-2.5">
+                            <div>
+                              <p className="font-semibold text-slate-900">{b.city}</p>
+                              <p className="text-[11px] text-slate-500">
+                                {b.bookings} bookings · {b.delivered} delivered
+                              </p>
+                            </div>
+                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                              ${b.revenue.toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                      <div className="border-b border-slate-100 pb-3">
+                        <h3 className="font-display text-sm font-bold text-slate-900">
+                          Courier Staff Performance
+                        </h3>
+                      </div>
+                      {(overview.staffPerformance ?? []).length === 0 ? (
+                        <p className="py-6 text-center text-xs text-slate-500">
+                          No courier staff registered yet.
+                        </p>
+                      ) : (
+                        <div className="mt-3 divide-y divide-slate-100 text-xs">
+                          {(overview.staffPerformance ?? []).slice(0, 5).map((stf) => (
+                            <div key={stf.id} className="flex items-center justify-between py-2.5">
+                              <div>
+                                <p className="font-semibold text-slate-900">{stf.name}</p>
+                                <p className="text-[11px] text-slate-500">{stf.hubCity}</p>
+                              </div>
+                              <div className="text-right font-mono tabular-nums">
+                                <p className="font-semibold text-emerald-700">
+                                  {stf.completedCount} delivered
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  {stf.activeCount} active
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -362,6 +585,14 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                           className="h-9 w-52 rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs focus:border-blue-600 focus:outline-none"
                         />
                       </div>
+                      <button
+                        type="button"
+                        onClick={handleExportCsv}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Export CSV</span>
+                      </button>
                     </div>
                   </div>
 
@@ -380,7 +611,10 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
-                          {filteredShipments.map((s) => (
+                          {(section === 'overview'
+                            ? filteredShipments.slice(0, 5)
+                            : filteredShipments
+                          ).map((s) => (
                             <tr key={s.id} className="hover:bg-slate-50/70">
                               <td className="px-4 py-3 font-mono font-semibold text-blue-700 tabular-nums whitespace-nowrap">
                                 {s.trackingId}
@@ -437,15 +671,48 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                                 ${s.totalCost.toFixed(2)}
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <button
-                                  type="button"
-                                  disabled={updatingId === s.id}
-                                  onClick={() => handleDeleteShipment(s.id)}
-                                  aria-label={`Delete ${s.trackingId}`}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                                {confirmDeleteId === s.id ? (
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={updatingId === s.id}
+                                      onClick={() => {
+                                        setConfirmDeleteId(null);
+                                        handleDeleteShipment(s.id);
+                                      }}
+                                      className="rounded-md bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+                                    >
+                                      Confirm
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteId(null)}
+                                      className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedShipment(s)}
+                                      aria-label={`View ${s.trackingId}`}
+                                      className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-blue-50 hover:text-blue-600"
+                                    >
+                                      <Eye className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={updatingId === s.id}
+                                      onClick={() => setConfirmDeleteId(s.id)}
+                                      aria-label={`Delete ${s.trackingId}`}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -589,10 +856,408 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                   )}
                 </div>
               )}
+              {/* FLEET VEHICLES MANAGEMENT */}
+              {section === 'vehicles' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <select
+                      value={vehicleStatusFilter}
+                      onChange={(e) => setVehicleStatusFilter(e.target.value as 'ALL' | Vehicle['status'])}
+                      className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-700"
+                    >
+                      <option value="ALL">All Statuses</option>
+                      <option value="available">Available</option>
+                      <option value="in_use">In Use</option>
+                      <option value="maintenance">Maintenance</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={vehicleSearch}
+                      onChange={(e) => setVehicleSearch(e.target.value)}
+                      placeholder="Search plate, type, or hub..."
+                      className="h-9 w-60 rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                    {vehicles.length === 0 ? (
+                      <div className="p-10 text-center text-xs text-slate-500">
+                        No fleet vehicles registered yet. Click &ldquo;Register Vehicle&rdquo; to add one.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+                            <tr>
+                              <th className="px-4 py-3">Vehicle #</th>
+                              <th className="px-4 py-3">Type &amp; Fuel</th>
+                              <th className="px-4 py-3">Capacity</th>
+                              <th className="px-4 py-3">Hub City</th>
+                              <th className="px-4 py-3">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {vehicles
+                              .filter((v) => {
+                                if (vehicleStatusFilter !== 'ALL' && v.status !== vehicleStatusFilter) return false;
+                                const q = vehicleSearch.trim().toLowerCase();
+                                if (!q) return true;
+                                return (
+                                  v.vehicleNumber.toLowerCase().includes(q) ||
+                                  v.vehicleType.toLowerCase().includes(q) ||
+                                  v.hubCity.toLowerCase().includes(q)
+                                );
+                              })
+                              .map((v) => (
+                                <tr key={v.id}>
+                                  <td className="px-4 py-3 font-mono font-semibold text-slate-900">
+                                    {v.vehicleNumber}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    {v.vehicleType} · <span className="text-slate-500">{v.fuelType}</span>
+                                  </td>
+                                  <td className="px-4 py-3 font-mono tabular-nums">{v.capacityKg} kg</td>
+                                  <td className="px-4 py-3 text-slate-700">{v.hubCity}</td>
+                                  <td className="px-4 py-3">
+                                    <select
+                                      value={v.status}
+                                      onChange={(e) =>
+                                        handleVehicleStatusChange(v.id, e.target.value as Vehicle['status'])
+                                      }
+                                      className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs"
+                                    >
+                                      <option value="available">Available</option>
+                                      <option value="in_use">In Use</option>
+                                      <option value="maintenance">Maintenance</option>
+                                    </select>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* BRANCHES MANAGEMENT */}
+              {section === 'branches' && (
+                <div className="space-y-4">
+                  <input
+                    type="text"
+                    value={branchSearch}
+                    onChange={(e) => setBranchSearch(e.target.value)}
+                    placeholder="Search branch name, code, or city..."
+                    className="h-9 w-64 rounded-lg border border-slate-300 bg-white px-3 text-xs focus:border-blue-600 focus:outline-none"
+                  />
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                    {branches.length === 0 ? (
+                      <div className="p-10 text-center text-xs text-slate-500">
+                        No branches created yet. Click &ldquo;Add Branch&rdquo; to register a hub.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+                            <tr>
+                              <th className="px-4 py-3">Code</th>
+                              <th className="px-4 py-3">Branch Name</th>
+                              <th className="px-4 py-3">Location</th>
+                              <th className="px-4 py-3">Manager</th>
+                              <th className="px-4 py-3">Phone</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {branches
+                              .filter((b) => {
+                                const q = branchSearch.trim().toLowerCase();
+                                if (!q) return true;
+                                return (
+                                  b.name.toLowerCase().includes(q) ||
+                                  b.code.toLowerCase().includes(q) ||
+                                  b.city.toLowerCase().includes(q)
+                                );
+                              })
+                              .map((b) => (
+                                <tr key={b.id}>
+                                  <td className="px-4 py-3 font-mono font-semibold text-blue-700">{b.code}</td>
+                                  <td className="px-4 py-3 font-semibold text-slate-900">{b.name}</td>
+                                  <td className="px-4 py-3 text-slate-700">
+                                    {b.city}{b.state ? `, ${b.state}` : ''}
+                                  </td>
+                                  <td className="px-4 py-3 text-slate-700">{b.managerName}</td>
+                                  <td className="px-4 py-3 font-mono text-slate-600">{b.phone}</td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </main>
       </div>
+
+      {/* Shipment Detail & Proof of Delivery Modal */}
+      {selectedShipment && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onClick={() => setSelectedShipment(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6"
+          >
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-xs text-slate-500">Shipment Details</p>
+                <div className="mt-1 flex items-center gap-3">
+                  <h2 className="font-mono text-xl font-bold text-slate-900">
+                    {selectedShipment.trackingId}
+                  </h2>
+                  <StatusLabel status={selectedShipment.status} />
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close details"
+                onClick={() => setSelectedShipment(null)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-5 space-y-5">
+              {selectedShipment.deliveryProof && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs">
+                  <p className="font-semibold text-emerald-900 uppercase tracking-wider text-[11px]">
+                    Proof of Delivery Confirmed
+                  </p>
+                  <p className="mt-1 text-slate-800">
+                    Signed by:{' '}
+                    <strong>{selectedShipment.deliveryProof.recipientSignatureName}</strong>
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] text-slate-600">
+                    Delivered at:{' '}
+                    {new Date(selectedShipment.deliveryProof.deliveredAt).toLocaleString('en-US')}
+                  </p>
+                  {selectedShipment.deliveryProof.note && (
+                    <p className="mt-1 text-slate-700">{selectedShipment.deliveryProof.note}</p>
+                  )}
+                </div>
+              )}
+              <TrackingTimeline
+                status={selectedShipment.status}
+                timeline={selectedShipment.timeline}
+                estimatedDeliveryDate={selectedShipment.estimatedDeliveryDate}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Register Vehicle Modal */}
+      {showAddVehicle && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="font-display text-lg font-bold text-slate-900">Register Fleet Vehicle</h3>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setShowAddVehicle(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateVehicle} className="mt-4 space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700">Vehicle Number / Plate</label>
+                <input
+                  type="text"
+                  required
+                  value={vehNumber}
+                  onChange={(e) => setVehNumber(e.target.value)}
+                  placeholder="SWF-EV-902"
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 font-mono"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700">Vehicle Type</label>
+                  <input
+                    type="text"
+                    required
+                    value={vehType}
+                    onChange={(e) => setVehType(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700">Capacity (kg)</label>
+                  <input
+                    type="number"
+                    required
+                    min={50}
+                    value={vehCapacity}
+                    onChange={(e) => setVehCapacity(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700">Fuel Type</label>
+                  <select
+                    value={vehFuel}
+                    onChange={(e) => setVehFuel(e.target.value as Vehicle['fuelType'])}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5"
+                  >
+                    <option value="Electric">Electric</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="Diesel">Diesel</option>
+                    <option value="Gasoline">Gasoline</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700">Hub City</label>
+                  <input
+                    type="text"
+                    required
+                    value={vehHub}
+                    onChange={(e) => setVehHub(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddVehicle(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#0B132B] px-4 py-2 font-semibold text-white hover:bg-blue-700"
+                >
+                  Save Vehicle
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Branch Modal */}
+      {showAddBranch && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="font-display text-lg font-bold text-slate-900">Add Branch / Hub</h3>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setShowAddBranch(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateBranch} className="mt-4 space-y-3 text-xs">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="block font-semibold text-slate-700">Branch Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={brName}
+                    onChange={(e) => setBrName(e.target.value)}
+                    placeholder="Bay Area Central"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700">Code</label>
+                  <input
+                    type="text"
+                    required
+                    value={brCode}
+                    onChange={(e) => setBrCode(e.target.value)}
+                    placeholder="SFO"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 font-mono uppercase"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700">City</label>
+                  <input
+                    type="text"
+                    required
+                    value={brCity}
+                    onChange={(e) => setBrCity(e.target.value)}
+                    placeholder="San Francisco"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700">State</label>
+                  <input
+                    type="text"
+                    value={brState}
+                    onChange={(e) => setBrState(e.target.value)}
+                    placeholder="CA"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700">Manager</label>
+                  <input
+                    type="text"
+                    value={brManager}
+                    onChange={(e) => setBrManager(e.target.value)}
+                    placeholder="Alex Rivera"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700">Phone</label>
+                  <input
+                    type="text"
+                    value={brPhone}
+                    onChange={(e) => setBrPhone(e.target.value)}
+                    placeholder="+1 (415) 555-0100"
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddBranch(false)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#0B132B] px-4 py-2 font-semibold text-white hover:bg-blue-700"
+                >
+                  Create Branch
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Delivery Staff Modal */}
       <AnimatePresence>

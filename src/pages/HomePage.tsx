@@ -215,9 +215,9 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
   ];
 
   return (
-    <div className="bg-slate-50">
+    <div className="bg-slate-50 bg-subtle-grid transition-colors duration-300 dark:bg-slate-950">
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#0B132B] text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#070D1F] via-[#0B132B] to-[#111E42] text-white">
         {/* Ambient animated gradient orbs */}
         <motion.div
           aria-hidden="true"
@@ -232,7 +232,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           className="pointer-events-none absolute -right-20 top-20 h-96 w-96 rounded-full bg-orange-500/20 blur-3xl"
         />
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="relative z-10 w-full px-4 py-14 sm:px-6 sm:py-20 lg:px-10 xl:px-14">
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
             {/* Left Column: Headline + Track Parcel Form */}
             <motion.div
@@ -461,7 +461,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
       </section>
 
       {/* INTERACTIVE RATE SIMULATOR SECTION */}
-      <section id="rate-simulator" className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+      <section id="rate-simulator" className="w-full px-4 pt-16 sm:px-6 sm:pt-20 lg:px-10 xl:px-14">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -475,13 +475,13 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
               <span>Interactive Tariff Calculator</span>
             </p>
             <h2
-              className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
+              className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
               style={{ textWrap: 'balance' }}
             >
               Simulate shipping costs in real time before you dispatch
             </h2>
           </div>
-          <p className="max-w-sm text-sm text-slate-500">
+          <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">
             Zero hidden surcharges. Lock your quote here and carry the specs straight into booking.
           </p>
         </motion.div>
@@ -497,14 +497,20 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
       </section>
 
       {/* SERVICES BENTO GRID */}
-      <section id="services" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-8 md:flex-row md:items-end">
+      <section id="services" className="w-full px-4 py-16 sm:px-6 sm:py-24 lg:px-10 xl:px-14">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-8 dark:border-slate-800 md:flex-row md:items-end"
+        >
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase">
+            <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase dark:text-blue-400">
               Core Logistics Capabilities
             </p>
             <h2
-              className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
+              className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
               style={{ textWrap: 'balance' }}
             >
               Engineered for urgent parcels and scheduled commercial routes
@@ -520,7 +526,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
             <span>Calculate Rate &amp; Book</span>
             <ArrowRight className="h-4 w-4" />
           </motion.button>
-        </div>
+        </motion.div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {services.map((service, idx) => (
@@ -530,8 +536,8 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.4, delay: idx * 0.06 }}
-              whileHover={{ y: -4 }}
-              className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg ${service.span}`}
+              whileHover={{ y: -5, transition: { type: 'spring', stiffness: 320, damping: 24 } }}
+              className={`group overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:border-blue-300/70 hover:shadow-[0_18px_40px_-14px_rgba(37,99,235,0.16)] dark:border-slate-800 dark:bg-slate-900/90 ${service.span}`}
             >
               {service.image ? (
                 <div className="grid h-full grid-cols-1 sm:grid-cols-12">
@@ -624,7 +630,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
       </section>
 
       {/* INTERACTIVE NETWORK HUB MAP */}
-      <section id="network-map" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+      <section id="network-map" className="w-full px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10 xl:px-14">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -636,19 +642,25 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
       </section>
 
       {/* HOW IT WORKS SECTION */}
-      <section id="how-it-works" className="border-y border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="max-w-2xl space-y-2">
+      <section id="how-it-works" className="border-y border-slate-200/80 bg-white/95 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="w-full px-4 py-16 sm:px-6 sm:py-24 lg:px-10 xl:px-14">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-2xl space-y-2"
+          >
             <p className="text-xs font-semibold tracking-wider text-orange-600 uppercase">
               Dispatch Workflow
             </p>
             <h2
-              className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
+              className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
               style={{ textWrap: 'balance' }}
             >
               From booking confirmation to verified signature in four clear stages
             </h2>
-          </div>
+          </motion.div>
 
           <div className="relative mt-12">
             <motion.div
@@ -696,19 +708,25 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
       </section>
 
       {/* TESTIMONIALS, FAQ & CONVERSION */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <section className="w-full px-4 py-16 sm:px-6 sm:py-24 lg:px-10 xl:px-14">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-4 lg:col-span-4">
-            <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-4 lg:col-span-4"
+          >
+            <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase dark:text-blue-400">
               Verified Client Outcomes
             </p>
             <h2
-              className="font-display text-3xl font-bold tracking-tight text-slate-900"
+              className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white"
               style={{ textWrap: 'balance' }}
             >
               Trusted by operations teams that cannot afford missed windows
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Every customer account gets live tracking timelines, instant rate calculation, and
               role-verified delivery handoffs.
             </p>
@@ -724,7 +742,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </div>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:col-span-8">
             {testimonials.map((t, idx) => (
@@ -762,15 +780,21 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
         </div>
 
         {/* Interactive FAQ Accordion */}
-        <div className="mt-20 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-20 grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
           <div className="lg:col-span-4 space-y-2">
             <p className="text-xs font-semibold tracking-wider text-orange-600 uppercase">
               Operations FAQ
             </p>
-            <h3 className="font-display text-2xl font-bold text-slate-900">
+            <h3 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
               Common dispatch &amp; security questions
             </h3>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Everything you need to know about tariffs, multi-role portals, and parcel insurance.
             </p>
           </div>
@@ -815,7 +839,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         {/* Bottom Action Banner */}
         <motion.div
@@ -823,7 +847,7 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45 }}
-          className="relative mt-16 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-[#0B132B] p-8 text-white sm:flex-row sm:items-center sm:p-10"
+          className="relative mt-16 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#070D1F] via-[#0B132B] to-[#132048] p-8 text-white shadow-xl sm:flex-row sm:items-center sm:p-10"
         >
           <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-orange-500/15 blur-3xl" />
           <div className="relative z-10 space-y-2">

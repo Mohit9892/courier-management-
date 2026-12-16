@@ -73,9 +73,40 @@ export interface ShipmentRecord {
   totalCost: number;
   status: ShipmentStatus;
   estimatedDeliveryDate: string;
+  deliveryProof?: {
+    recipientSignatureName: string;
+    deliveredAt: string;
+    note?: string;
+  };
   timeline: TimelineEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface VehicleRecord {
+  id: string;
+  vehicleNumber: string;
+  vehicleType: string;
+  capacityKg: number;
+  fuelType: 'Electric' | 'Diesel' | 'Hybrid' | 'Gasoline';
+  status: 'available' | 'in_use' | 'maintenance';
+  assignedStaffId: string | null;
+  assignedStaffName: string | null;
+  hubCity: string;
+  lastMaintenanceDate: string;
+  createdAt: string;
+}
+
+export interface BranchRecord {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  state: string;
+  managerName: string;
+  phone: string;
+  status: 'active' | 'inactive';
+  createdAt: string;
 }
 
 export interface PricingQuote {

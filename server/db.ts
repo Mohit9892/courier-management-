@@ -3,11 +3,20 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { ShipmentModel, UserModel } from './models.ts';
-import type { ShipmentRecord, ShipmentStatus, UserRecord, UserRole } from './types.ts';
+import type {
+  BranchRecord,
+  ShipmentRecord,
+  ShipmentStatus,
+  UserRecord,
+  UserRole,
+  VehicleRecord,
+} from './types.ts';
 
 interface LocalDatabaseState {
   users: UserRecord[];
   shipments: ShipmentRecord[];
+  vehicles: VehicleRecord[];
+  branches: BranchRecord[];
   seeded: boolean;
 }
 
@@ -20,6 +29,8 @@ let useMongo = false;
 let localState: LocalDatabaseState = {
   users: [],
   shipments: [],
+  vehicles: [],
+  branches: [],
   seeded: false,
 };
 
@@ -407,10 +418,12 @@ function loadLocalFile(): void {
       localState = {
         users: Array.isArray(parsed.users) ? parsed.users : [],
         shipments: Array.isArray(parsed.shipments) ? parsed.shipments : [],
+        vehicles: Array.isArray(parsed.vehicles) ? parsed.vehicles : [],
+        branches: Array.isArray(parsed.branches) ? parsed.branches : [],
         seeded: Boolean(parsed.seeded),
       };
     } catch {
-      localState = { users: [], shipments: [], seeded: false };
+      localState = { users: [], shipments: [], vehicles: [], branches: [], seeded: false };
     }
   }
 
@@ -514,6 +527,21 @@ export const db = {
     return localState.users[idx];
   },
 
+  async updateUserProfile(
+    id: string,
+    patch: Partial<Pick<UserRecord, 'name' | 'phone' | 'address' | 'vehicleType' | 'vehiclePlate' | 'hubCity'>>,
+  ): Promise<UserRecord | null> {
+    if (useMongo) {
+      const updated = await UserModel.findOneAndUpdate({ id }, { $set: patch }, { new: true }).lean();
+      return updated ?? null;
+    }
+    const idx = localState.users.findIndex((u) => u.id === id);
+    if (idx === -1) return null;
+    localState.users[idx] = { ...localState.users[idx], ...patch };
+    saveLocalFile();
+    return localState.users[idx];
+  },
+
   async listShipments(filter?: {
     customerId?: string;
     assignedStaffId?: string;
@@ -580,6 +608,54 @@ export const db = {
     return localState.shipments[idx];
   },
 
+  async claimShipment(
+    id: string,
+    staffId: string,
+    staffName: string,
+  ): Promise<{ shipment: ShipmentRecord | null; conflict: boolean }> {
+    const nowIso = new Date().toISOString();
+    if (useMongo) {
+      const updated = await ShipmentModel.findOneAndUpdate(
+        {
+          id,
+          status: { $nin: ['CANCELLED', 'DELIVERED'] },
+          $or: [{ assignedStaffId: null }, { assignedStaffId: staffId }],
+        },
+        {
+          $set: {
+            assignedStaffId: staffId,
+            assignedStaffName: staffName,
+            updatedAt: nowIso,
+          },
+        },
+        { new: true },
+      ).lean();
+      if (updated) return { shipment: updated, conflict: false };
+      const existing = await ShipmentModel.findOne({ id }).lean();
+      if (!existing) return { shipment: null, conflict: false };
+      return { shipment: existing, conflict: true };
+    }
+
+    const idx = localState.shipments.findIndex((s) => s.id === id);
+    if (idx === -1) return { shipment: null, conflict: false };
+    const existing = localState.shipments[idx];
+    if (
+      existing.status === 'CANCELLED' ||
+      existing.status === 'DELIVERED' ||
+      (existing.assignedStaffId && existing.assignedStaffId !== staffId)
+    ) {
+      return { shipment: existing, conflict: true };
+    }
+    localState.shipments[idx] = {
+      ...existing,
+      assignedStaffId: staffId,
+      assignedStaffName: staffName,
+      updatedAt: nowIso,
+    };
+    saveLocalFile();
+    return { shipment: localState.shipments[idx], conflict: false };
+  },
+
   async deleteShipment(id: string): Promise<boolean> {
     if (useMongo) {
       const result = await ShipmentModel.deleteOne({ id });
@@ -592,5 +668,41 @@ export const db = {
       return true;
     }
     return false;
+  },
+
+  async listVehicles(): Promise<VehicleRecord[]> {
+    return [...localState.vehicles].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async createVehicle(vehicle: VehicleRecord): Promise<VehicleRecord> {
+    localState.vehicles.unshift(vehicle);
+    saveLocalFile();
+    return vehicle;
+  },
+
+  async updateVehicle(id: string, patch: Partial<VehicleRecord>): Promise<VehicleRecord | null> {
+    const idx = localState.vehicles.findIndex((v) => v.id === id);
+    if (idx === -1) return null;
+    localState.vehicles[idx] = { ...localState.vehicles[idx], ...patch };
+    saveLocalFile();
+    return localState.vehicles[idx];
+  },
+
+  async listBranches(): Promise<BranchRecord[]> {
+    return [...localState.branches].sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async createBranch(branch: BranchRecord): Promise<BranchRecord> {
+    localState.branches.unshift(branch);
+    saveLocalFile();
+    return branch;
+  },
+
+  async updateBranch(id: string, patch: Partial<BranchRecord>): Promise<BranchRecord | null> {
+    const idx = localState.branches.findIndex((b) => b.id === id);
+    if (idx === -1) return null;
+    localState.branches[idx] = { ...localState.branches[idx], ...patch };
+    saveLocalFile();
+    return localState.branches[idx];
   },
 };

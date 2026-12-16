@@ -7,8 +7,8 @@ interface FooterProps {
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="border-t border-slate-200 bg-[#0B132B] text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="border-t border-slate-200/80 bg-gradient-to-b from-[#0B132B] to-[#070D1F] text-slate-300 dark:border-slate-800">
+      <div className="w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2.5">

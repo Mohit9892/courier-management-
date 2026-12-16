@@ -71,9 +71,40 @@ export interface Shipment {
   totalCost: number;
   status: ShipmentStatus;
   estimatedDeliveryDate: string;
+  deliveryProof?: {
+    recipientSignatureName: string;
+    deliveredAt: string;
+    note?: string;
+  };
   timeline: TimelineEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Vehicle {
+  id: string;
+  vehicleNumber: string;
+  vehicleType: string;
+  capacityKg: number;
+  fuelType: 'Electric' | 'Diesel' | 'Hybrid' | 'Gasoline';
+  status: 'available' | 'in_use' | 'maintenance';
+  assignedStaffId: string | null;
+  assignedStaffName: string | null;
+  hubCity: string;
+  lastMaintenanceDate: string;
+  createdAt: string;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  state: string;
+  managerName: string;
+  phone: string;
+  status: 'active' | 'inactive';
+  createdAt: string;
 }
 
 export interface PublicTrackResult {
@@ -117,6 +148,7 @@ export interface AdminOverview {
     pendingParcels: number;
     cancelledParcels: number;
     totalRevenue: number;
+    deliverySuccessRate: number;
     customerCount: number;
     staffCount: number;
   };
@@ -127,6 +159,20 @@ export interface AdminOverview {
   }[];
   dailyVolume: {
     day: string;
+    bookings: number;
+    delivered: number;
+    revenue: number;
+  }[];
+  staffPerformance: {
+    id: string;
+    name: string;
+    hubCity: string;
+    assignedCount: number;
+    completedCount: number;
+    activeCount: number;
+  }[];
+  branchStats: {
+    city: string;
     bookings: number;
     delivered: number;
     revenue: number;

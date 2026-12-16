@@ -5,11 +5,14 @@ import {
   LogOut,
   MapPin,
   Navigation,
+  Printer,
   Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { StatusLabel, TrackingTimeline } from '../components/TrackingTimeline';
+import { WaybillModal } from '../components/WaybillModal';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 import type { AppView, Shipment, ShipmentStatus } from '../types';
 
@@ -37,6 +40,7 @@ const STATUS_BUTTON_LABEL: Record<ShipmentStatus, string> = {
 
 export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
   const { user, token, logout } = useAuth();
+  const toast = useToast();
   const [assigned, setAssigned] = useState<Shipment[]>([]);
   const [availablePickups, setAvailablePickups] = useState<Shipment[]>([]);
   const [tab, setTab] = useState<'assigned' | 'queue' | 'history'>('assigned');
@@ -45,8 +49,10 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
 
   const [locationInputs, setLocationInputs] = useState<Record<string, string>>({});
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
+  const [signatureInputs, setSignatureInputs] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [waybillShipment, setWaybillShipment] = useState<Shipment | null>(null);
 
   const loadDeliveries = useCallback(async () => {
     if (!token) return;
@@ -86,8 +92,11 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
       });
       await loadDeliveries();
       setTab('assigned');
+      toast.success('Dispatch claimed', 'Shipment added to your active delivery queue.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to claim pickup.');
+      const msg = err instanceof Error ? err.message : 'Unable to claim pickup.';
+      setError(msg);
+      toast.error('Claim failed', msg);
     } finally {
       setBusyId(null);
     }
@@ -109,6 +118,8 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
               locationInputs[shipment.id] ||
               (nextStatus === 'DELIVERED' ? shipment.deliveryCity : user?.hubCity || shipment.pickupCity),
             note: noteInputs[shipment.id] || '',
+            recipientSignatureName:
+              nextStatus === 'DELIVERED' ? signatureInputs[shipment.id] || shipment.receiverName : undefined,
           },
         },
       );
@@ -117,8 +128,11 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
       );
       setLocationInputs((prev) => ({ ...prev, [shipment.id]: '' }));
       setNoteInputs((prev) => ({ ...prev, [shipment.id]: '' }));
+      toast.success('Status updated', `${res.shipment.trackingId} marked as ${nextStatus.replaceAll('_', ' ')}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update delivery status.');
+      const msg = err instanceof Error ? err.message : 'Failed to update delivery status.';
+      setError(msg);
+      toast.error('Update failed', msg);
     } finally {
       setBusyId(null);
     }
@@ -132,7 +146,7 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
         : completedDeliveries;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-14">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-center">
         <div>
@@ -306,6 +320,15 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
+                      onClick={() => setWaybillShipment(shipment)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Waybill</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setExpandedId(isExpanded ? null : shipment.id)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
@@ -345,9 +368,24 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
                         setNoteInputs((prev) => ({ ...prev, [shipment.id]: e.target.value }))
                       }
                       placeholder="Delivery note (e.g., Signed at front desk)"
-                      className="h-9 rounded-lg border border-slate-300 px-3 text-xs lg:col-span-4 focus:border-blue-600 focus:outline-none"
+                      className="h-9 rounded-lg border border-slate-300 px-3 text-xs lg:col-span-3 focus:border-blue-600 focus:outline-none"
                     />
-                    <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
+                    {nextOptions.includes('DELIVERED') && (
+                      <input
+                        type="text"
+                        value={signatureInputs[shipment.id] || ''}
+                        onChange={(e) =>
+                          setSignatureInputs((prev) => ({ ...prev, [shipment.id]: e.target.value }))
+                        }
+                        placeholder={`Recipient signature (default: ${shipment.receiverName})`}
+                        className="h-9 rounded-lg border border-slate-300 px-3 text-xs lg:col-span-3 focus:border-blue-600 focus:outline-none"
+                      />
+                    )}
+                    <div
+                      className={`flex flex-wrap gap-2 lg:justify-end ${
+                        nextOptions.includes('DELIVERED') ? 'lg:col-span-2' : 'lg:col-span-5'
+                      }`}
+                    >
                       {nextOptions.map((nextSt) => (
                         <button
                           key={nextSt}
@@ -381,6 +419,10 @@ export function StaffDashboard({ onNavigate }: StaffDashboardProps) {
           })
         )}
       </div>
+
+      {waybillShipment && (
+        <WaybillModal shipment={waybillShipment} onClose={() => setWaybillShipment(null)} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { GoogleGenAI } from '@google/genai';
 import { Router, type Response } from 'express';
 import {
   hashPassword,
@@ -30,6 +31,22 @@ const STATUS_LABELS: Record<ShipmentStatus, string> = {
   DELIVERED: 'Delivered',
   CANCELLED: 'Booking Cancelled',
 };
+
+const ALLOWED_STAFF_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
+  BOOKING_CONFIRMED: ['PICKED_UP', 'IN_TRANSIT'],
+  PICKED_UP: ['IN_TRANSIT', 'OUT_FOR_DELIVERY'],
+  IN_TRANSIT: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function asString(value: unknown, maxLen = 240): string {
   if (typeof value !== 'string') return '';
@@ -272,13 +289,24 @@ export function createApiRouter(): Router {
       const expectedRole = req.body?.role;
 
       const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-      if (expectedRole === 'admin' && envPasscode && password === envPasscode) {
-        let adminUser = await db.findUserByEmail(email || 'admin@swiftship.pro');
+      if (expectedRole === 'admin' && envPasscode && safeEqual(password, envPasscode)) {
+        const targetEmail = email || 'admin@swiftship.pro';
+        let adminUser = await db.findUserByEmail(targetEmail);
+        if (adminUser && adminUser.role !== 'admin') {
+          res.status(403).json({
+            error: `This email is registered under the ${adminUser.role} portal, not admin.`,
+          });
+          return;
+        }
+        if (adminUser && adminUser.status === 'suspended') {
+          res.status(403).json({ error: 'Your account has been suspended. Contact dispatch support.' });
+          return;
+        }
         if (!adminUser) {
           adminUser = {
             id: `usr_${crypto.randomUUID()}`,
             name: 'Operations Administrator',
-            email: email || 'admin@swiftship.pro',
+            email: targetEmail,
             phone: '+1 (800) 555-0100',
             address: 'SwiftShip Central Dispatch HQ',
             role: 'admin',
@@ -334,6 +362,43 @@ export function createApiRouter(): Router {
       res.json({ user: sanitizeUser(user) });
     } catch {
       res.status(500).json({ error: 'Failed to load profile.' });
+    }
+  });
+
+  // Update current user profile
+  router.patch('/auth/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const name = asString(req.body?.name, 80);
+      const phone = asString(req.body?.phone, 32);
+      const address = asString(req.body?.address, 200);
+
+      if (!name || name.length < 2) {
+        res.status(400).json({ error: 'Full name must be at least 2 characters.' });
+        return;
+      }
+      if (!phone || phone.length < 6) {
+        res.status(400).json({ error: 'Please enter a valid contact phone number.' });
+        return;
+      }
+
+      const patch: Record<string, string> = { name, phone, address };
+      if (req.authUser!.role === 'staff') {
+        const vehicleType = asString(req.body?.vehicleType, 50);
+        const vehiclePlate = asString(req.body?.vehiclePlate, 24);
+        const hubCity = asString(req.body?.hubCity, 80);
+        if (vehicleType) patch.vehicleType = vehicleType;
+        if (vehiclePlate) patch.vehiclePlate = vehiclePlate;
+        if (hubCity) patch.hubCity = hubCity;
+      }
+
+      const updated = await db.updateUserProfile(req.authUser!.sub, patch);
+      if (!updated) {
+        res.status(404).json({ error: 'Account not found.' });
+        return;
+      }
+      res.json({ user: sanitizeUser(updated) });
+    } catch {
+      res.status(500).json({ error: 'Failed to update profile.' });
     }
   });
 
@@ -532,27 +597,25 @@ export function createApiRouter(): Router {
     async (req: AuthenticatedRequest, res: Response) => {
       try {
         const id = asString(req.params.id, 80);
-        const shipment = await db.findShipmentById(id);
+        const { shipment, conflict } = await db.claimShipment(
+          id,
+          req.authUser!.sub,
+          req.authUser!.name,
+        );
         if (!shipment) {
           res.status(404).json({ error: 'Shipment not found.' });
           return;
         }
-        if (shipment.assignedStaffId && shipment.assignedStaffId !== req.authUser!.sub) {
+        if (conflict) {
+          if (shipment.status === 'CANCELLED' || shipment.status === 'DELIVERED') {
+            res.status(400).json({ error: 'This shipment cannot be claimed.' });
+            return;
+          }
           res.status(409).json({ error: 'Shipment has already been claimed by another courier.' });
           return;
         }
-        if (shipment.status === 'CANCELLED' || shipment.status === 'DELIVERED') {
-          res.status(400).json({ error: 'This shipment cannot be claimed.' });
-          return;
-        }
 
-        const nowIso = new Date().toISOString();
-        const updated = await db.updateShipment(id, {
-          assignedStaffId: req.authUser!.sub,
-          assignedStaffName: req.authUser!.name,
-          updatedAt: nowIso,
-        });
-        res.json({ shipment: updated });
+        res.json({ shipment });
       } catch {
         res.status(500).json({ error: 'Failed to claim pickup.' });
       }
@@ -581,15 +644,35 @@ export function createApiRouter(): Router {
           return;
         }
 
-        if (req.authUser!.role === 'staff' && shipment.assignedStaffId !== req.authUser!.sub) {
-          res.status(403).json({ error: 'This shipment is not assigned to you.' });
-          return;
+        if (req.authUser!.role === 'staff') {
+          if (shipment.assignedStaffId !== req.authUser!.sub) {
+            res.status(403).json({ error: 'This shipment is not assigned to you.' });
+            return;
+          }
+          const allowedNext = ALLOWED_STAFF_TRANSITIONS[shipment.status] ?? [];
+          if (!allowedNext.includes(status)) {
+            res.status(400).json({
+              error: `Cannot transition shipment from ${shipment.status} to ${status}.`,
+            });
+            return;
+          }
         }
 
         const nowIso = new Date().toISOString();
+        const recipientSignatureName = asString(req.body?.recipientSignatureName, 80);
+        const deliveryProof =
+          status === 'DELIVERED' && recipientSignatureName
+            ? {
+                recipientSignatureName,
+                deliveredAt: nowIso,
+                note: note || undefined,
+              }
+            : shipment.deliveryProof;
+
         const updated = await db.updateShipment(id, {
           status,
           updatedAt: nowIso,
+          deliveryProof,
           timeline: [
             ...shipment.timeline,
             {
@@ -630,12 +713,44 @@ export function createApiRouter(): Router {
         const totalRevenue = shipments
           .filter((s) => s.status !== 'CANCELLED')
           .reduce((acc, s) => acc + s.totalCost, 0);
+        const nonCancelled = Math.max(1, totalBookings - cancelledParcels);
+        const deliverySuccessRate = Math.round((deliveredParcels / nonCancelled) * 1000) / 10;
 
         const statusBreakdown = VALID_STATUSES.map((st) => ({
           status: st,
           label: STATUS_LABELS[st],
           count: shipments.filter((s) => s.status === st).length,
         }));
+
+        const staffUsers = users.filter((u) => u.role === 'staff');
+        const staffPerformance = staffUsers.map((stf) => {
+          const assigned = shipments.filter((s) => s.assignedStaffId === stf.id);
+          const completed = assigned.filter((s) => s.status === 'DELIVERED').length;
+          const active = assigned.filter(
+            (s) => s.status !== 'DELIVERED' && s.status !== 'CANCELLED',
+          ).length;
+          return {
+            id: stf.id,
+            name: stf.name,
+            hubCity: stf.hubCity || 'Regional Hub',
+            assignedCount: assigned.length,
+            completedCount: completed,
+            activeCount: active,
+          };
+        });
+
+        const branchMap = new Map<string, { city: string; bookings: number; delivered: number; revenue: number }>();
+        for (const s of shipments) {
+          const city = s.pickupCity || 'Unknown Hub';
+          const entry = branchMap.get(city) ?? { city, bookings: 0, delivered: 0, revenue: 0 };
+          entry.bookings += 1;
+          if (s.status === 'DELIVERED') entry.delivered += 1;
+          if (s.status !== 'CANCELLED') entry.revenue += s.totalCost;
+          branchMap.set(city, entry);
+        }
+        const branchStats = Array.from(branchMap.values())
+          .map((b) => ({ ...b, revenue: Math.round(b.revenue * 100) / 100 }))
+          .sort((a, b) => b.bookings - a.bookings);
 
         // Build 7-day trend chart from real data + baseline dispatch activity
         const dailyVolume: { day: string; bookings: number; delivered: number; revenue: number }[] = [];
@@ -667,11 +782,14 @@ export function createApiRouter(): Router {
             pendingParcels,
             cancelledParcels,
             totalRevenue: Math.round(totalRevenue * 100) / 100,
+            deliverySuccessRate,
             customerCount: users.filter((u) => u.role === 'customer').length,
-            staffCount: users.filter((u) => u.role === 'staff').length,
+            staffCount: staffUsers.length,
           },
           statusBreakdown,
           dailyVolume,
+          staffPerformance,
+          branchStats,
         });
       } catch {
         res.status(500).json({ error: 'Failed to load admin analytics.' });
@@ -871,6 +989,190 @@ export function createApiRouter(): Router {
       }
     },
   );
+
+  // ---------------- FLEET & BRANCH MANAGEMENT (ADMIN) ----------------
+
+  router.get(
+    '/admin/vehicles',
+    requireAuth,
+    requireRole('admin'),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const vehicles = await db.listVehicles();
+        res.json({ vehicles });
+      } catch {
+        res.status(500).json({ error: 'Failed to load fleet vehicles.' });
+      }
+    },
+  );
+
+  router.post(
+    '/admin/vehicles',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const vehicleNumber = asString(req.body?.vehicleNumber, 24).toUpperCase();
+        const vehicleType = asString(req.body?.vehicleType, 50) || 'Electric Cargo Van';
+        const capacityKg = asPositiveNumber(req.body?.capacityKg, 800);
+        const fuelType = (['Electric', 'Diesel', 'Hybrid', 'Gasoline'].includes(req.body?.fuelType)
+          ? req.body.fuelType
+          : 'Electric') as 'Electric' | 'Diesel' | 'Hybrid' | 'Gasoline';
+        const hubCity = asString(req.body?.hubCity, 80) || 'San Francisco, CA';
+
+        if (!vehicleNumber || vehicleNumber.length < 3) {
+          res.status(400).json({ error: 'Vehicle number / plate is required.' });
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        const vehicle = await db.createVehicle({
+          id: `veh_${crypto.randomUUID()}`,
+          vehicleNumber,
+          vehicleType,
+          capacityKg,
+          fuelType,
+          status: 'available',
+          assignedStaffId: null,
+          assignedStaffName: null,
+          hubCity,
+          lastMaintenanceDate: nowIso.slice(0, 10),
+          createdAt: nowIso,
+        });
+        res.status(201).json({ vehicle });
+      } catch {
+        res.status(500).json({ error: 'Failed to register vehicle.' });
+      }
+    },
+  );
+
+  router.patch(
+    '/admin/vehicles/:id',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const id = asString(req.params.id, 80);
+        const patch: Record<string, unknown> = {};
+        if (['available', 'in_use', 'maintenance'].includes(req.body?.status)) {
+          patch.status = req.body.status;
+        }
+        if (req.body?.lastMaintenanceDate) {
+          patch.lastMaintenanceDate = asString(req.body.lastMaintenanceDate, 20);
+        }
+        const updated = await db.updateVehicle(id, patch);
+        if (!updated) {
+          res.status(404).json({ error: 'Vehicle not found.' });
+          return;
+        }
+        res.json({ vehicle: updated });
+      } catch {
+        res.status(500).json({ error: 'Failed to update vehicle.' });
+      }
+    },
+  );
+
+  router.get(
+    '/admin/branches',
+    requireAuth,
+    requireRole('admin'),
+    async (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const branches = await db.listBranches();
+        res.json({ branches });
+      } catch {
+        res.status(500).json({ error: 'Failed to load branches.' });
+      }
+    },
+  );
+
+  router.post(
+    '/admin/branches',
+    requireAuth,
+    requireRole('admin'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      try {
+        const name = asString(req.body?.name, 80);
+        const code = asString(req.body?.code, 12).toUpperCase();
+        const city = asString(req.body?.city, 80);
+        const state = asString(req.body?.state, 40);
+        const managerName = asString(req.body?.managerName, 80);
+        const phone = asString(req.body?.phone, 32);
+
+        if (!name || !code || !city) {
+          res.status(400).json({ error: 'Branch name, code, and city are required.' });
+          return;
+        }
+
+        const branch = await db.createBranch({
+          id: `br_${crypto.randomUUID()}`,
+          name,
+          code,
+          city,
+          state,
+          managerName: managerName || 'Hub Operations Lead',
+          phone: phone || '+1 (800) 555-0100',
+          status: 'active',
+          createdAt: new Date().toISOString(),
+        });
+        res.status(201).json({ branch });
+      } catch {
+        res.status(500).json({ error: 'Failed to create branch.' });
+      }
+    },
+  );
+
+  // ---------------- AI LOGISTICS ASSISTANT ----------------
+
+  router.post('/ai/assist', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const apiKey = process.env.GEMINI_API_KEY?.trim();
+      if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+        res.status(503).json({
+          error: 'AI Assistant is not configured on the server (missing GEMINI_API_KEY).',
+        });
+        return;
+      }
+
+      const prompt = asString(req.body?.prompt, 800);
+      if (!prompt || prompt.length < 2) {
+        res.status(400).json({ error: 'Please enter a question for the logistics assistant.' });
+        return;
+      }
+
+      const role = req.authUser!.role;
+      let contextSummary = '';
+
+      if (role === 'admin') {
+        const shipments = await db.listShipments();
+        const delivered = shipments.filter((s) => s.status === 'DELIVERED').length;
+        const cancelled = shipments.filter((s) => s.status === 'CANCELLED').length;
+        const pending = shipments.filter((s) => s.status !== 'DELIVERED' && s.status !== 'CANCELLED').length;
+        const revenue = shipments
+          .filter((s) => s.status !== 'CANCELLED')
+          .reduce((sum, s) => sum + s.totalCost, 0);
+        contextSummary = `Role: Admin. Total shipments: ${shipments.length}, Delivered: ${delivered}, Pending: ${pending}, Cancelled: ${cancelled}, Gross Revenue: $${revenue.toFixed(2)}.`;
+      } else if (role === 'staff') {
+        const assigned = await db.listShipments({ assignedStaffId: req.authUser!.sub });
+        const list = assigned.slice(0, 10).map((s) => `${s.trackingId} (${s.status}, ${s.pickupCity} -> ${s.deliveryCity})`).join('; ');
+        contextSummary = `Role: Delivery Staff. Assigned shipments (${assigned.length}): ${list || 'None'}.`;
+      } else {
+        const mine = await db.listShipments({ customerId: req.authUser!.sub });
+        const list = mine.slice(0, 10).map((s) => `${s.trackingId} (${s.status}, ${s.pickupCity} -> ${s.deliveryCity})`).join('; ');
+        contextSummary = `Role: Customer. Your shipments (${mine.length}): ${list || 'None'}.`;
+      }
+
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: `You are the SwiftShip Pro Logistics Assistant. Answer concisely and accurately using ONLY the provided operational context and general courier knowledge. Never invent tracking IDs or shipment statuses.\n\nContext:\n${contextSummary}\n\nUser question:\n${prompt}`,
+      });
+
+      res.json({ reply: response.text ?? 'Unable to generate a response.' });
+    } catch {
+      res.status(500).json({ error: 'AI Assistant request failed. Please try again.' });
+    }
+  });
 
   return router;
 }
