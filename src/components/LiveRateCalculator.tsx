@@ -321,14 +321,14 @@ export function LiveRateCalculator({ onBookWithQuote }: LiveRateCalculatorProps)
         </div>
 
         {/* Right Live Receipt / Quote Breakdown */}
-        <div className="flex flex-col justify-between bg-[#0B132B] p-6 sm:p-8 text-white lg:col-span-5">
+        <div className="flex flex-col justify-between bg-gradient-to-br from-zinc-900 via-zinc-900 to-teal-950 p-6 sm:p-8 text-white lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-orange-400 uppercase">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-teal-400 uppercase">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Itemized Waybill Quote</span>
               </span>
-              <span className="font-mono text-xs text-blue-200">{quote.transitWindowLabel}</span>
+              <span className="font-mono text-xs text-zinc-300">{quote.transitWindowLabel}</span>
             </div>
 
             <div className="mt-6">
@@ -390,7 +390,7 @@ export function LiveRateCalculator({ onBookWithQuote }: LiveRateCalculatorProps)
                   insuredValue: effectiveInsured,
                 })
               }
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-teal-500"
             >
               <span>Lock Rate &amp; Book Shipment</span>
               <ArrowRight className="h-4 w-4" />

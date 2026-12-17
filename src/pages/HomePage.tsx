@@ -215,53 +215,53 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
   ];
 
   return (
-    <div className="bg-slate-50 bg-subtle-grid transition-colors duration-300 dark:bg-slate-950">
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#070D1F] via-[#0B132B] to-[#111E42] text-white">
-        {/* Ambient animated gradient orbs */}
+    <div className="bg-[#fafaf9] bg-subtle-grid transition-colors duration-300 dark:bg-zinc-950">
+      {/* HERO SECTION — Airy Editorial Split */}
+      <section className="relative overflow-hidden border-b border-zinc-200/80 bg-gradient-to-b from-white via-[#fafaf9] to-[#f4f4f2] text-zinc-900 dark:border-zinc-800/80 dark:from-zinc-950 dark:via-zinc-950 dark:to-zinc-900 dark:text-zinc-100">
+        {/* Ambient animated gradient auras */}
         <motion.div
           aria-hidden="true"
-          animate={{ x: [0, 30, 0], y: [0, -20, 0], opacity: [0.35, 0.5, 0.35] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-blue-600/25 blur-3xl"
+          animate={{ x: [0, 36, 0], y: [0, -24, 0], scale: [1, 1.08, 1] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full bg-teal-500/10 blur-3xl dark:bg-teal-500/15"
         />
         <motion.div
           aria-hidden="true"
-          animate={{ x: [0, -25, 0], y: [0, 25, 0], opacity: [0.2, 0.35, 0.2] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
-          className="pointer-events-none absolute -right-20 top-20 h-96 w-96 rounded-full bg-orange-500/20 blur-3xl"
+          animate={{ x: [0, -28, 0], y: [0, 28, 0], scale: [1, 1.06, 1] }}
+          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
+          className="pointer-events-none absolute -right-24 top-16 h-[380px] w-[380px] rounded-full bg-slate-400/15 blur-3xl dark:bg-zinc-700/20"
         />
 
         <div className="relative z-10 w-full px-4 py-14 sm:px-6 sm:py-20 lg:px-10 xl:px-14">
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
             {/* Left Column: Headline + Track Parcel Form */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 22, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col justify-between gap-8 lg:col-span-6"
             >
               <div className="space-y-5">
                 <motion.div
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.4, delay: 0.1 }}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-blue-200 backdrop-blur-sm"
+                  transition={{ duration: 0.45, delay: 0.1 }}
+                  className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50/80 px-3.5 py-1.5 text-xs font-medium text-teal-800 backdrop-blur-sm dark:border-teal-800/60 dark:bg-teal-950/60 dark:text-teal-300"
                 >
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-teal-500 animate-pulse" />
                   <span>Network Online · 42 Hubs · 99.4% SLA</span>
                 </motion.div>
 
                 <h1
-                  className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl"
+                  className="font-display text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-5xl lg:text-6xl"
                   style={{ textWrap: 'balance' }}
                 >
-                  Your Parcel.{' '}
-                  <span className="bg-gradient-to-r from-orange-400 via-amber-300 to-orange-400 bg-clip-text text-transparent">
-                    Our Priority.
+                  Precision Logistics.{' '}
+                  <span className="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 bg-clip-text text-transparent dark:from-teal-400 dark:to-emerald-400">
+                    Delivered Effortlessly.
                   </span>
                 </h1>
-                <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                <p className="max-w-xl text-base leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-lg">
                   Book pickups in under a minute, simulate exact tariffs upfront, and follow every
                   checkpoint from automated sortation bay to doorstep signature.
                 </p>
@@ -269,28 +269,28 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <motion.button
                     type="button"
-                    whileHover={{ y: -1 }}
+                    whileHover={{ y: -2, scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => onNavigate('book')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-500"
+                    className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-zinc-900/10 transition-colors hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500"
                   >
                     <span>Book Courier</span>
                     <ArrowRight className="h-4 w-4" />
                   </motion.button>
                   <motion.button
                     type="button"
-                    whileHover={{ y: -1 }}
+                    whileHover={{ y: -2, scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => onNavigate('home', 'rate-simulator')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 shadow-xs transition-colors hover:border-teal-500/50 hover:bg-teal-50/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
-                    <Calculator className="h-4 w-4 text-orange-400" />
+                    <Calculator className="h-4 w-4 text-teal-600 dark:text-teal-400" />
                     <span>Rate Simulator</span>
                   </motion.button>
                   <button
                     type="button"
                     onClick={() => onNavigate('auth')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-blue-200 transition-colors hover:text-white"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-teal-700 transition-colors hover:text-zinc-900 dark:text-teal-400 dark:hover:text-white"
                   >
                     <span>Sign In to Portal →</span>
                   </button>
@@ -299,26 +299,26 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
 
               {/* Track Shipment Input Card */}
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.16 }}
-                className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#121D3D]/95 p-5 sm:p-6 shadow-xl"
+                initial={{ opacity: 0, y: 16, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className="relative overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 p-5 sm:p-6 shadow-xl shadow-zinc-900/5 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/90"
               >
                 <form onSubmit={handleTrack} className="space-y-3">
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="hero-track-id"
-                      className="block text-xs font-semibold tracking-wide text-blue-200 uppercase"
+                      className="block text-xs font-semibold tracking-wide text-teal-700 uppercase dark:text-teal-400"
                     >
                       Live Shipment Tracking
                     </label>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-zinc-400">
                       Real-Time Waybill Lookup
                     </span>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <div className="relative flex-1">
-                      <PackageSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                      <PackageSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-zinc-400" />
                       <input
                         id="hero-track-id"
                         type="text"
@@ -328,38 +328,38 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
                           if (inputError) setInputError('');
                         }}
                         placeholder="Enter Tracking ID (e.g. SWF-849201)"
-                        className="h-12 w-full rounded-xl border border-white/15 bg-[#0B132B] pl-10 pr-4 font-mono text-sm text-white placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                        className="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-4 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                       />
                     </div>
                     <motion.button
-                      whileHover={{ y: -1 }}
+                      whileHover={{ y: -1, scale: 1.01 }}
                       whileTap={{ scale: 0.98 }}
                       type="submit"
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-orange-600 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 text-sm font-semibold text-white transition-colors hover:bg-teal-800 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                     >
                       <span>Track Parcel</span>
                       <ArrowRight className="h-4 w-4" />
                     </motion.button>
                   </div>
-                  {inputError && <p className="text-xs text-orange-300">{inputError}</p>}
+                  {inputError && <p className="text-xs text-red-600 dark:text-red-400">{inputError}</p>}
                 </form>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5 text-xs text-slate-300">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-slate-400">Sample IDs:</span>
+                    <span>Sample IDs:</span>
                     {SAMPLE_IDS.map((id) => (
                       <button
                         key={id}
                         type="button"
                         onClick={() => onTrackSubmit(id)}
-                        className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-blue-300 transition-colors hover:bg-orange-500/20 hover:text-orange-300"
+                        className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-teal-700 transition-colors hover:bg-teal-100 dark:bg-zinc-800 dark:text-teal-300 dark:hover:bg-teal-950"
                       >
                         {id}
                       </button>
                     ))}
                   </div>
-                  <span className="text-[11px] text-slate-400">
-                    Press <kbd className="font-mono text-slate-200">Ctrl+K</kbd> anywhere
+                  <span className="text-[11px] text-zinc-400">
+                    Press <kbd className="font-mono text-zinc-600 dark:text-zinc-300">Ctrl+K</kbd> anywhere
                   </span>
                 </div>
               </motion.div>
@@ -367,21 +367,21 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
 
             {/* Right Column: Hero Fleet Photo + Interactive Animated 3D Delivery Truck */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 22, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-col justify-between gap-4 lg:col-span-6"
             >
-              <div className="group relative h-44 overflow-hidden rounded-2xl border border-white/15 sm:h-52">
+              <div className="group relative h-44 overflow-hidden rounded-2xl border border-zinc-200/80 shadow-md sm:h-52 dark:border-zinc-800">
                 <ResilientImage
                   src="/src/assets/images/hero_logistics_fleet_1796963374198.jpg"
                   alt="SwiftShip Pro modern electric courier fleet hub at dusk"
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B132B]/90 via-[#0B132B]/25 to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-slate-200">
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/20 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-zinc-100">
                   <span className="font-medium">Central Electric Dispatch Terminal</span>
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-blue-200 tabular-nums backdrop-blur-sm">
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-teal-200 tabular-nums backdrop-blur-sm">
                     42 Metro Hubs
                   </span>
                 </div>
@@ -392,67 +392,67 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           </div>
 
           {/* Full-width 4-column Animated Statistics Strip */}
-          <div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/15 pt-8 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-6 border-t border-zinc-200/80 pt-8 dark:border-zinc-800 lg:grid-cols-4">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.35 }}
+              transition={{ duration: 0.4 }}
             >
-              <p className="font-display text-3xl font-bold text-white sm:text-4xl">
+              <p className="font-display text-3xl font-bold text-zinc-900 dark:text-zinc-50 sm:text-4xl">
                 <AnimatedCounter value={stats.parcelsDelivered} suffix="+" />
               </p>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Parcels Delivered Safely</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">Parcels Delivered Safely</p>
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: 0.06 }}
+              transition={{ duration: 0.4, delay: 0.06 }}
             >
-              <p className="font-display text-3xl font-bold text-orange-400 sm:text-4xl">
+              <p className="font-display text-3xl font-bold text-teal-700 dark:text-teal-400 sm:text-4xl">
                 <AnimatedCounter value={stats.onTimeRate} decimals={1} suffix="%" />
               </p>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Verified On-Time Arrival</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">Verified On-Time Arrival</p>
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: 0.12 }}
+              transition={{ duration: 0.4, delay: 0.12 }}
             >
-              <p className="font-display text-3xl font-bold text-white sm:text-4xl">
+              <p className="font-display text-3xl font-bold text-zinc-900 dark:text-zinc-50 sm:text-4xl">
                 <AnimatedCounter value={stats.activeCouriers} suffix="+" />
               </p>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Active Fleet Couriers</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">Active Fleet Couriers</p>
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: 0.18 }}
+              transition={{ duration: 0.4, delay: 0.18 }}
             >
-              <p className="font-display text-3xl font-bold text-blue-400 sm:text-4xl">
+              <p className="font-display text-3xl font-bold text-zinc-700 dark:text-zinc-300 sm:text-4xl">
                 <AnimatedCounter value={42} />
               </p>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">Automated Sortation Hubs</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">Automated Sortation Hubs</p>
             </motion.div>
           </div>
         </div>
 
         {/* Live Telemetry Marquee Strip */}
-        <div className="border-t border-white/10 bg-[#080F23] py-2.5 overflow-hidden">
+        <div className="border-t border-zinc-200/80 bg-zinc-900 py-2.5 overflow-hidden dark:border-zinc-800 dark:bg-black/60">
           <motion.div
             animate={{ x: ['0%', '-50%'] }}
-            transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
             className="flex w-max items-center gap-8 whitespace-nowrap"
           >
             {[...LIVE_TICKER_ITEMS, ...LIVE_TICKER_ITEMS].map((item, idx) => (
               <span
                 key={`${item}-${idx}`}
-                className="inline-flex items-center gap-2 font-mono text-xs text-slate-300"
+                className="inline-flex items-center gap-2 font-mono text-xs text-zinc-300"
               >
-                <Radio className="h-3 w-3 text-orange-400" />
+                <Radio className="h-3 w-3 text-teal-400" />
                 <span>{item}</span>
               </span>
             ))}
@@ -506,11 +506,11 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-8 dark:border-slate-800 md:flex-row md:items-end"
         >
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold tracking-wider text-blue-700 uppercase dark:text-blue-400">
+            <p className="text-xs font-semibold tracking-wider text-teal-700 uppercase dark:text-teal-400">
               Core Logistics Capabilities
             </p>
             <h2
-              className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
+              className="font-display text-3xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               style={{ textWrap: 'balance' }}
             >
               Engineered for urgent parcels and scheduled commercial routes
@@ -518,10 +518,10 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           </div>
           <motion.button
             type="button"
-            whileHover={{ y: -1 }}
+            whileHover={{ y: -2, scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => onNavigate('book')}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0B132B] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 self-start md:self-auto"
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap shrink-0 self-start md:self-auto"
           >
             <span>Calculate Rate &amp; Book</span>
             <ArrowRight className="h-4 w-4" />
@@ -532,12 +532,12 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           {services.map((service, idx) => (
             <motion.article
               key={service.title}
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 24, filter: 'blur(4px)' }}
+              whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
-              whileHover={{ y: -5, transition: { type: 'spring', stiffness: 320, damping: 24 } }}
-              className={`group overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:border-blue-300/70 hover:shadow-[0_18px_40px_-14px_rgba(37,99,235,0.16)] dark:border-slate-800 dark:bg-slate-900/90 ${service.span}`}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -6, transition: { type: 'spring', stiffness: 340, damping: 24 } }}
+              className={`group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white transition-all duration-300 hover:border-teal-500/50 hover:shadow-[0_20px_44px_-16px_rgba(15,118,110,0.16)] dark:border-zinc-800 dark:bg-zinc-900/90 ${service.span}`}
             >
               {service.image ? (
                 <div className="grid h-full grid-cols-1 sm:grid-cols-12">
@@ -585,11 +585,11 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
                   </div>
                 </div>
               ) : (
-                <div className="relative flex h-full flex-col justify-between overflow-hidden bg-[#0B132B] p-6 sm:p-8 text-white">
-                  <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer" />
+                <div className="relative flex h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900 to-teal-950 p-6 sm:p-8 text-white">
+                  <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-teal-400/10 to-transparent animate-shimmer" />
                   <div className="relative z-10 space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-blue-200">
-                      <span className="font-mono font-semibold text-orange-400">{service.num}</span>
+                    <div className="flex items-center gap-2 text-xs text-teal-200">
+                      <span className="font-mono font-semibold text-teal-400">{service.num}</span>
                       <span aria-hidden="true">·</span>
                       <span>{service.metric}</span>
                     </div>
@@ -847,14 +847,14 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45 }}
-          className="relative mt-16 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#070D1F] via-[#0B132B] to-[#132048] p-8 text-white shadow-xl sm:flex-row sm:items-center sm:p-10"
+          className="relative mt-16 flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-r from-zinc-900 via-zinc-900 to-teal-950 p-8 text-white shadow-xl sm:flex-row sm:items-center sm:p-10"
         >
-          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-orange-500/15 blur-3xl" />
+          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl" />
           <div className="relative z-10 space-y-2">
             <h3 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
               Ready to dispatch your next shipment?
             </h3>
-            <p className="max-w-xl text-sm text-slate-300">
+            <p className="max-w-xl text-sm text-zinc-300">
               Create a customer account, calculate shipping fees automatically, or sign in to the
               delivery fleet and admin control portals.
             </p>
@@ -862,21 +862,21 @@ export function HomePage({ onTrackSubmit, onNavigate, onBookWithQuote }: HomePag
           <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
             <motion.button
               type="button"
-              whileHover={{ y: -1 }}
+              whileHover={{ y: -2, scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onNavigate('book')}
-              className="rounded-lg bg-orange-500 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-orange-600 whitespace-nowrap"
+              className="rounded-lg bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-500 whitespace-nowrap"
             >
               Book New Courier
             </motion.button>
             <motion.button
               type="button"
-              whileHover={{ y: -1 }}
+              whileHover={{ y: -2, scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onNavigate('track')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 whitespace-nowrap"
             >
-              <MapPin className="h-4 w-4 text-blue-300" />
+              <MapPin className="h-4 w-4 text-teal-400" />
               <span>Track Shipment</span>
             </motion.button>
           </div>

@@ -7,23 +7,23 @@ interface FooterProps {
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="border-t border-slate-200/80 bg-gradient-to-b from-[#0B132B] to-[#070D1F] text-slate-300 dark:border-slate-800">
+    <footer className="border-t border-zinc-200/80 bg-zinc-950 text-zinc-400 dark:border-zinc-800">
       <div className="w-full px-4 py-12 sm:px-6 lg:px-10 xl:px-14">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600/20 text-orange-400">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400 border border-teal-500/25">
                 <Package2 className="h-4.5 w-4.5" />
               </span>
-              <span className="font-display text-lg font-bold tracking-tight text-white">
-                SwiftShip Pro
+              <span className="font-display text-lg font-bold tracking-tight text-zinc-100">
+                SwiftShip <span className="font-medium text-teal-400">Pro</span>
               </span>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-slate-400">
+            <p className="max-w-md text-sm leading-relaxed text-zinc-400">
               Precision courier dispatch, transparent rate calculation, and end-to-end parcel
               visibility across express air, urban last-mile, and automated sortation hubs.
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-500">
               San Francisco · New York · Austin · Chicago · Seattle
             </p>
           </div>

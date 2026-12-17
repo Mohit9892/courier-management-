@@ -254,26 +254,26 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-colors duration-300 dark:border-slate-800/80 dark:bg-slate-900/90">
+    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#fafaf9]/85 backdrop-blur-xl transition-colors duration-300 dark:border-zinc-800/80 dark:bg-zinc-950/85">
       <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14">
         <div className="flex h-16 items-center justify-between gap-3 lg:gap-5">
           {/* Zone 1: Brand Wordmark */}
           <motion.button
             type="button"
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => handleNav('home')}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-md"
+            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-md"
           >
-            <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B132B] text-orange-400 shadow-sm">
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-teal-400 shadow-xs dark:bg-teal-950 dark:border dark:border-teal-800/60">
               <Package2 className="h-4.5 w-4.5" />
               <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-orange-500 border border-white" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal-500 border border-white dark:border-zinc-950" />
               </span>
             </span>
-            <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-              SwiftShip Pro
+            <span className="font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+              SwiftShip <span className="font-medium text-teal-700 dark:text-teal-400">Pro</span>
             </span>
           </motion.button>
 
@@ -423,15 +423,15 @@ export function Navbar({
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.view, item.sectionId)}
-                  className={`relative rounded-lg px-2.5 py-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-blue-700 ${
-                    item.isActive ? 'text-blue-700 font-semibold' : ''
+                  className={`relative rounded-lg px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-teal-700 dark:hover:text-teal-300 ${
+                    item.isActive ? 'text-teal-800 dark:text-teal-300 font-semibold' : 'text-zinc-600 dark:text-zinc-400'
                   }`}
                 >
                   {item.isActive && (
                     <motion.span
                       layoutId="navbar-active-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-lg bg-blue-50 border border-blue-200/70"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-teal-50/90 border border-teal-200/70 dark:bg-teal-950/60 dark:border-teal-800/60"
                     />
                   )}
                   <span>{item.label}</span>
@@ -444,7 +444,7 @@ export function Navbar({
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -454,7 +454,7 @@ export function Navbar({
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => handleNav(user ? dashboardView : 'auth')}
-              className="hidden md:inline-flex items-center justify-center rounded-full bg-[#0B132B] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="hidden md:inline-flex items-center justify-center rounded-full bg-zinc-900 px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
             >
               {user
                 ? `${user.role === 'admin' ? 'Admin' : user.role === 'staff' ? 'Fleet' : 'Customer'} Portal`
@@ -508,7 +508,7 @@ export function Navbar({
       {/* Scroll Progress Indicator */}
       <motion.div
         style={{ scaleX }}
-        className="h-[2px] w-full origin-left bg-gradient-to-r from-blue-600 via-orange-500 to-blue-500"
+        className="h-[2px] w-full origin-left bg-gradient-to-r from-teal-600 via-emerald-500 to-zinc-700"
       />
 
       <AnimatePresence>
